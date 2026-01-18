@@ -1,0 +1,8 @@
+{
+    "python-envs.defaultEnvManager": "ms-python.python:system",
+    "python-envs.defaultPackageManager": "ms-python.python:pip",
+    "python-envs.pythonProjects": [],
+    "python.defaultInterpreterPath": "C:\\Program Files\\Python310\\python.exe",
+    "python.pythonPath": "C:\\Program Files\\Python310\\python.exe",
+    "python.terminal.activateEnvironment": false
+}

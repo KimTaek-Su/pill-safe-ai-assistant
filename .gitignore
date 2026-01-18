@@ -1,0 +1,27 @@
+# .gitignore
+.env
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environments / local envs
+venv/
+.venv/
+.conda/
+
+# Large data / generated outputs
+outputs/
+standardized_images/
+원천데이터(VS1)/
+라벨링 데이터(VL1)/
+
+# GitHub single-file limit(100MB) exceeded
+한국의약품안전관리원_병용금기약물_20240625_utf8.csv
+한국의약품안전관리원_병용금기약물_20240625.csv
+
+# Misc
+*.log
+*.mp3
+drug_multimodal_dataset.jsonl
+.streamlit/

@@ -1,0 +1,155 @@
+<html>
+    <head>
+        <meta charset="utf-8">
+        
+            <script src="lib/bindings/utils.js"></script>
+            <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/dist/vis-network.min.css" integrity="sha512-WgxfT5LWjfszlPHXRmBWHkV2eceiWTOBvrKCNbdgDYTHrT2AeLCGbF4sZlZw3UMN3WtL0tGUoIAKsu8mllg/XA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+            <script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/vis-network.min.js" integrity="sha512-LnvoEWDFrqGHlHmDD2101OrLcbsfkrzoSpvtSQtxK3RMnRV0eOkhhBN2dXHKRrUU8p2DGRTk35n4O8nWSVe1mQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+            
+        
+<center>
+<h1></h1>
+</center>
+
+<!-- <link rel="stylesheet" href="../node_modules/vis/dist/vis.min.css" type="text/css" />
+<script type="text/javascript" src="../node_modules/vis/dist/vis.js"> </script>-->
+        <link
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/css/bootstrap.min.css"
+          rel="stylesheet"
+          integrity="sha384-eOJMYsd53ii+scO/bJGFsiCZc+5NDVN2yr8+0RDqr0Ql0h+rP48ckxlpbzKgwra6"
+          crossorigin="anonymous"
+        />
+        <script
+          src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/js/bootstrap.bundle.min.js"
+          integrity="sha384-JEW9xMcG8R+pH31jmWH6WWP0WintQrMb4s7ZOdauHnUtxwoG2vI5DkLtS3qm9Ekf"
+          crossorigin="anonymous"
+        ></script>
+
+
+        <center>
+          <h1></h1>
+        </center>
+        <style type="text/css">
+
+             #mynetwork {
+                 width: 100%;
+                 height: 600px;
+                 background-color: #ffffff;
+                 border: 1px solid lightgray;
+                 position: relative;
+                 float: left;
+             }
+
+             
+
+             
+
+             
+        </style>
+    </head>
+
+
+    <body>
+        <div class="card" style="width: 100%">
+            
+            
+            <div id="mynetwork" class="card-body"></div>
+        </div>
+
+        
+        
+
+        <script type="text/javascript">
+
+              // initialize global variables.
+              var edges;
+              var nodes;
+              var allNodes;
+              var allEdges;
+              var nodeColors;
+              var originalNodes;
+              var network;
+              var container;
+              var options, data;
+              var filter = {
+                  item : '',
+                  property : '',
+                  value : []
+              };
+
+              
+
+              
+
+              // This method is responsible for drawing the graph, returns the drawn network
+              function drawGraph() {
+                  var container = document.getElementById('mynetwork');
+
+                  
+
+                  // parsing and collecting nodes and edges from the python
+                  nodes = new vis.DataSet([{"color": "#2ECC71", "font": {"color": "#2C3E50"}, "id": "sildenafil", "label": "\uc2e4\ub370\ub098\ud544", "shape": "dot", "size": 40}, {"color": "#3498DB", "font": {"color": "#2C3E50"}, "id": "isosorbide dinitrate", "label": "isosorbide dinitrate", "shape": "dot", "size": 20}, {"color": "#3498DB", "font": {"color": "#2C3E50"}, "id": "isosorbide mononitrate", "label": "isosorbide mononitrate", "shape": "dot", "size": 20}, {"color": "#3498DB", "font": {"color": "#2C3E50"}, "id": "molsidomin", "label": "molsidomin", "shape": "dot", "size": 20}, {"color": "#3498DB", "font": {"color": "#2C3E50"}, "id": "nicorandil", "label": "nicorandil", "shape": "dot", "size": 20}, {"color": "#3498DB", "font": {"color": "#2C3E50"}, "id": "diluted nitroglycerin (as nitroglycerin)", "label": "diluted nitroglycerin (as nitroglycerin)", "shape": "dot", "size": 20}, {"color": "#3498DB", "font": {"color": "#2C3E50"}, "id": "diluted nitroglycerin solution (as nitroglycerin)", "label": "diluted nitroglycerin solution (as nitroglycerin)", "shape": "dot", "size": 20}, {"color": "#3498DB", "font": {"color": "#2C3E50"}, "id": "sodium nitroprusside", "label": "sodium nitroprusside", "shape": "dot", "size": 20}, {"color": "#3498DB", "font": {"color": "#2C3E50"}, "id": "Udenafil", "label": "Udenafil", "shape": "dot", "size": 20}, {"color": "#3498DB", "font": {"color": "#2C3E50"}, "id": "mirodenafil", "label": "mirodenafil", "shape": "dot", "size": 20}, {"color": "#3498DB", "font": {"color": "#2C3E50"}, "id": "mirodenafil hydrochloride (as mirodenafil)", "label": "mirodenafil hydrochloride (as mirodenafil)", "shape": "dot", "size": 20}, {"color": "#3498DB", "font": {"color": "#2C3E50"}, "id": "tadalafil", "label": "tadalafil", "shape": "dot", "size": 20}, {"color": "#3498DB", "font": {"color": "#2C3E50"}, "id": "vardenafil hydrochloride hydrate (as vardenafil)", "label": "vardenafil hydrochloride hydrate (as vardenafil)", "shape": "dot", "size": 20}, {"color": "#3498DB", "font": {"color": "#2C3E50"}, "id": "udenafil", "label": "udenafil", "shape": "dot", "size": 20}, {"color": "#3498DB", "font": {"color": "#2C3E50"}, "id": "lopinavir+ritonavir", "label": "lopinavir+ritonavir", "shape": "dot", "size": 20}, {"color": "#3498DB", "font": {"color": "#2C3E50"}, "id": "ritonavir", "label": "ritonavir", "shape": "dot", "size": 20}, {"color": "#3498DB", "font": {"color": "#2C3E50"}, "id": "avanafil", "label": "avanafil", "shape": "dot", "size": 20}, {"color": "#3498DB", "font": {"color": "#2C3E50"}, "id": "Micronized Riociguat", "label": "Micronized Riociguat", "shape": "dot", "size": 20}, {"color": "#3498DB", "font": {"color": "#2C3E50"}, "id": "cobicistat silicon dioxide (as cobicistat)+elvitegravir+emtricitabine+tenofovir alafenamide fumarate (as tenofovir alafenamide)", "label": "cobicistat silicon dioxide (as cobicistat)+elvitegravir+emtricitabine+tenofovir alafenamide fumarate (as tenofovir alafenamide)", "shape": "dot", "size": 20}, {"color": "#3498DB", "font": {"color": "#2C3E50"}, "id": "nirmatrelvir+ritonavir", "label": "nirmatrelvir+ritonavir", "shape": "dot", "size": 20}]);
+                  edges = new vis.DataSet([{"color": "#3498DB", "from": "sildenafil", "title": "\ud608\uad00\ud655\uc7a5\uc791\uc6a9 \uc99d\uac00\ub85c \uc800\ud608\uc555 \ud6a8\uacfc \uc0c1\uc2b9", "to": "isosorbide dinitrate", "width": 1}, {"color": "#3498DB", "from": "sildenafil", "title": "\ud608\uad00\ud655\uc7a5\uc791\uc6a9 \uc99d\uac00\ub85c \uc800\ud608\uc555 \ud6a8\uacfc \uc0c1\uc2b9", "to": "isosorbide mononitrate", "width": 1}, {"color": "#3498DB", "from": "sildenafil", "title": "\ud608\uc555\uac15\ud558\uc791\uc6a9 \uc99d\uac15", "to": "molsidomin", "width": 1}, {"color": "#3498DB", "from": "sildenafil", "title": "\ud608\uad00\ud655\uc7a5\uc791\uc6a9 \uc99d\uac00\ub85c \uc800\ud608\uc555 \ud6a8\uacfc \uc0c1\uc2b9", "to": "nicorandil", "width": 1}, {"color": "#3498DB", "from": "sildenafil", "title": "\ud608\uc555\uac15\ud558\uc791\uc6a9 \uc99d\uac00", "to": "diluted nitroglycerin (as nitroglycerin)", "width": 1}, {"color": "#3498DB", "from": "sildenafil", "title": "\ud608\uc555\uac15\ud558\uc791\uc6a9 \uc99d\uac15", "to": "diluted nitroglycerin solution (as nitroglycerin)", "width": 1}, {"color": "#3498DB", "from": "sildenafil", "title": "\ud608\uc555\uac15\ud558\uc791\uc6a9 \uc99d\uac15", "to": "sodium nitroprusside", "width": 1}, {"color": "#3498DB", "from": "sildenafil", "title": "\ub3d9\uc77c\uacc4\uc5f4 \ubcd1\uc6a9\ud22c\uc5ec \uae08\uae30", "to": "Udenafil", "width": 1}, {"color": "#3498DB", "from": "sildenafil", "title": "\ub3d9\uc77c\uacc4\uc5f4 \ubcd1\uc6a9\ud22c\uc5ec \uae08\uae30", "to": "mirodenafil", "width": 1}, {"color": "#3498DB", "from": "sildenafil", "title": "\ub3d9\uc77c\uacc4\uc5f4 \ubcd1\uc6a9\ud22c\uc5ec \uae08\uae30", "to": "mirodenafil hydrochloride (as mirodenafil)", "width": 1}, {"color": "#3498DB", "from": "sildenafil", "title": "\ub3d9\uc77c\uacc4\uc5f4 \ubcd1\uc6a9\ud22c\uc5ec \uae08\uae30", "to": "tadalafil", "width": 1}, {"color": "#3498DB", "from": "sildenafil", "title": "\ub3d9\uc77c\uacc4\uc5f4 \ubcd1\uc6a9\ud22c\uc5ec \uae08\uae30", "to": "vardenafil hydrochloride hydrate (as vardenafil)", "width": 1}, {"color": "#3498DB", "from": "sildenafil", "title": "\ub3d9\uc77c\uacc4\uc5f4 \ubcd1\uc6a9\ud22c\uc5ec \uae08\uae30", "to": "udenafil", "width": 1}, {"color": "#3498DB", "from": "sildenafil", "title": "sildenafil \ud608\uc911\ub18d\ub3c4 \uc99d\uac00", "to": "lopinavir+ritonavir", "width": 1}, {"color": "#3498DB", "from": "sildenafil", "title": "sildenafil \ud608\uc911\ub18d\ub3c4 \uc99d\uac00", "to": "ritonavir", "width": 1}, {"color": "#3498DB", "from": "sildenafil", "title": "\ub3d9\uc77c\uacc4\uc5f4 \uc57d\ubb3c \ubcd1\uc6a9\ud22c\uc5ec \uc2dc \uc548\uc804\uc131\u00b7\uc720\ud6a8\uc131 \ubbf8\ud655\ub9bd", "to": "avanafil", "width": 1}, {"color": "#3498DB", "from": "sildenafil", "title": "Guanylate cyclase \uc790\uadf9\uc81c\uc758 \ud608\uc555\uac15\ud558\uc791\uc6a9 \uc99d\uac00", "to": "Micronized Riociguat", "width": 1}, {"color": "#3498DB", "from": "sildenafil", "title": "Sildenafil \ud608\uc911\ub18d\ub3c4 \uc99d\uac00, \ubcd1\uc6a9\ud22c\uc5ec \ud560 \uacbd\uc6b0\uc5d0\ub294 Sildenafil\uc758 \ud22c\uc5ec\uc6a9\ub7c9\uc774 25mg\uc744 \ucd08\uacfc\ud558\uc9c0 \uc54a\ub3c4\ub85d \ud558\uba70, 48\uc2dc\uac04 \ub0b4 \uc7ac\ud22c\uc5ec \uae08\uc9c0", "to": "cobicistat silicon dioxide (as cobicistat)+elvitegravir+emtricitabine+tenofovir alafenamide fumarate (as tenofovir alafenamide)", "width": 1}, {"color": "#3498DB", "from": "sildenafil", "title": "\u2605 \uae34\uae09\uc0ac\uc6a9\uc2b9\uc778 \uc758\uc57d\ud488(\ud30d\uc2a4\ub85c\ube44\ub4dc)\uacfc \ubcd1\uc6a9\uae08\uae30 \u2605  1. \uae08\uae30\uc0ac\uc720: \uc2dc\uac01 \uc774\uc0c1, \uc800\ud608\uc555, \ubc1c\uae30 \uc2dc\uac04 \uc9c0\uc5f0 \ubc0f \uc2e4\uc2e0\uc744 \ud3ec\ud568\ud55c \uc2e4\ub370\ub098\ud544 \uad00\ub828 \uc774\uc0c1\ubc18\uc751\uc758 \uac00\ub2a5\uc131  2. \ud658\uc790\uc758 \uc548\uc804\ud55c \uc758\uc57d\ud488 \uc0ac\uc6a9\uc744 \uc704\ud574 \ubcd1\uc6a9\ud22c\uc5ec\ub97c \uae08\uc9c0\ud558\uc5ec \uc8fc\uc2dc\uae30 \ubc14\ub78d\ub2c8\ub2e4.", "to": "nirmatrelvir+ritonavir", "width": 1}]);
+
+                  nodeColors = {};
+                  allNodes = nodes.get({ returnType: "Object" });
+                  for (nodeId in allNodes) {
+                    nodeColors[nodeId] = allNodes[nodeId].color;
+                  }
+                  allEdges = edges.get({ returnType: "Object" });
+                  // adding nodes and edges to the graph
+                  data = {nodes: nodes, edges: edges};
+
+                  var options = {
+    "configure": {
+        "enabled": false
+    },
+    "edges": {
+        "color": {
+            "inherit": true
+        },
+        "smooth": {
+            "enabled": true,
+            "type": "dynamic"
+        }
+    },
+    "interaction": {
+        "dragNodes": true,
+        "hideEdgesOnDrag": false,
+        "hideNodesOnDrag": false
+    },
+    "physics": {
+        "enabled": true,
+        "stabilization": {
+            "enabled": true,
+            "fit": true,
+            "iterations": 1000,
+            "onlyDynamicEdges": false,
+            "updateInterval": 50
+        }
+    }
+};
+
+                  
+
+
+                  
+
+                  network = new vis.Network(container, data, options);
+
+                  
+
+                  
+
+                  
+
+
+                  
+
+                  return network;
+
+              }
+              drawGraph();
+        </script>
+    </body>
+</html>
