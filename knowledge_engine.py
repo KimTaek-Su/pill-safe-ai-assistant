@@ -23,13 +23,25 @@ class DrugKnowledgeEngine:
         self._prepare_data() # 검색용 정규화 데이터 생성
 
     def _load_csv(self) -> pd.DataFrame:
+        # CSV 파일이 없으면 빈 DataFrame 반환 (graceful fallback)
+        if not self.csv_path.exists():
+            return pd.DataFrame(columns=["성분명", "병용금기성분명", "금기사유"])
         # utf-8-sig뿐만 아니라 cp949(EUC-KR)도 시도하여 한글 깨짐 방지
         try:
             return pd.read_csv(self.csv_path, encoding="utf-8-sig")
-        except:
-            return pd.read_csv(self.csv_path, encoding="cp949")
+        except UnicodeDecodeError:
+            try:
+                return pd.read_csv(self.csv_path, encoding="cp949")
+            except (UnicodeDecodeError, Exception):
+                return pd.DataFrame(columns=["성분명", "병용금기성분명", "금기사유"])
 
     def _prepare_data(self):
+        if self.df.empty:
+            self.name_c = "성분명"
+            self.prohib_c = "병용금기성분명"
+            self.reason_c = "금기사유"
+            return
+
         cols = self.df.columns.tolist()
         self.name_c = next((c for c in cols if "성분명" in c and "병용" not in c), cols[0])
         self.prohib_c = next((c for c in cols if "병용금기성분명" in c or "성분명2" in c), cols[1])
@@ -41,12 +53,19 @@ class DrugKnowledgeEngine:
 
     def search_relation(self, ingredient: str) -> Dict[str, Any]:
         query = ingredient.replace(" ", "") # 검색어도 공백 제거
-        
+
+        nodes = [{"id": query, "label": query, "type": "target"}]
+        edges = []
+        seen = set()
+
+        if self.df.empty:
+            return {"center": query, "nodes": nodes, "edges": edges, "total_count": 0}
+
         # 양방향 부분 일치 검색
         mask = (self.df['search_name'].str.contains(query, na=False, case=False)) | \
                (self.df['search_prohib'].str.contains(query, na=False, case=False))
         results = self.df[mask]
-    
+
         nodes = [{"id": query, "label": query, "type": "target"}]
         edges = []
         seen = set()

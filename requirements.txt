@@ -1,6 +1,7 @@
 streamlit
 opencv-python-headless
 numpy
+pandas
 easyocr
 edge-tts
 streamlit-echarts

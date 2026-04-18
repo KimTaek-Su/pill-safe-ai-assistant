@@ -9,6 +9,7 @@ import tempfile
 import os
 import json
 from streamlit_echarts import st_echarts
+from knowledge_engine import DrugKnowledgeEngine
 
 # ==========================================
 # 1. 의학적 근거 기반 지식베이스 (Knowledge Base)
@@ -32,6 +33,16 @@ MEDICAL_KNOWLEDGE = {
         "reason": "신장 기능을 저하시키고 혈압 조절 효과를 방해할 수 있습니다."
     }
 }
+
+# ==========================================
+# CSV 기반 DrugKnowledgeEngine 초기화 (없으면 None)
+# ==========================================
+_CSV_PATH = "한국의약품안전관리원_병용금기약물_20240625_utf8.csv"
+
+@st.cache_resource
+def load_knowledge_engine():
+    engine = DrugKnowledgeEngine(_CSV_PATH)
+    return engine if not engine.df.empty else None
 
 # ==========================================
 # 2. 페이지 테마 및 스타일 설정 (시니어 최적화)
@@ -65,6 +76,7 @@ def init_resources():
     return reader, db
 
 reader, drug_db = init_resources()
+knowledge_engine = load_knowledge_engine()
 
 def get_standard_name(text):
     """약물 명칭 정규화 알고리즘"""
@@ -89,7 +101,11 @@ async def text_to_speech(text, voice):
 
 def play_audio(text, gender="여성"):
     v_model = "ko-KR-SunHiNeural" if gender == "여성" else "ko-KR-InJoonNeural"
-    tmp_path = asyncio.run(text_to_speech(text, v_model))
+    loop = asyncio.new_event_loop()
+    try:
+        tmp_path = loop.run_until_complete(text_to_speech(text, v_model))
+    finally:
+        loop.close()
     with open(tmp_path, "rb") as f:
         b64 = base64.b64encode(f.read()).decode()
         st.markdown(f'<audio autoplay="true"><source src="data:audio/mp3;base64,{b64}"></audio>', unsafe_allow_html=True)
@@ -122,7 +138,8 @@ with col1:
         u_input = st.text_input("약 이름을 입력하세요")
         if st.button("추가하기"):
             name = get_standard_name(u_input)
-            st.session_state.drugs.append(name)
+            if name and name not in st.session_state.drugs:
+                st.session_state.drugs.append(name)
             st.rerun()
 
     for i, d in enumerate(st.session_state.drugs):
@@ -139,14 +156,26 @@ with col2:
     else:
         # 위험 분석 알고리즘 실행
         found_conflicts = []
-        for drug in st.session_state.drugs:
-            if drug in MEDICAL_KNOWLEDGE:
-                for target in MEDICAL_KNOWLEDGE[drug]["contra"]:
-                    if any(target in d for d in st.session_state.drugs):
-                        found_conflicts.append({"f": drug, "t": target, "r": MEDICAL_KNOWLEDGE[drug]["reason"]})
-        
-        t1, t2 = st.tabs(["📊 위험 분석", "🔊 음성 가이드"])
-        with t1:
+
+        if knowledge_engine is not None:
+            # CSV 기반 엔진으로 양방향 병용 금기 검색
+            registered = st.session_state.drugs
+            for drug in registered:
+                result = knowledge_engine.search_relation(drug)
+                for edge in result["edges"]:
+                    contra = edge["to"]
+                    if any(contra in d or d in contra for d in registered if d != drug):
+                        found_conflicts.append({"f": drug, "t": contra, "r": edge["label"]})
+        else:
+            # fallback: 하드코딩된 지식베이스 사용
+            for drug in st.session_state.drugs:
+                if drug in MEDICAL_KNOWLEDGE:
+                    for target in MEDICAL_KNOWLEDGE[drug]["contra"]:
+                        if any(target in d for d in st.session_state.drugs):
+                            found_conflicts.append({"f": drug, "t": target, "r": MEDICAL_KNOWLEDGE[drug]["reason"]})
+
+        tabs = st.tabs(["📊 위험 분석", "🔊 음성 가이드", "🔗 지식 그래프"])
+        with tabs[0]:
             if found_conflicts:
                 for c in found_conflicts:
                     st.markdown(f"""<div class="danger-card">
@@ -155,11 +184,49 @@ with col2:
                         <hr><p>{c['r']}</p></div>""", unsafe_allow_html=True)
             else:
                 st.markdown("<div class='report-card'>✅ 현재 복용 약물 간의 위험이 없습니다.</div>", unsafe_allow_html=True)
-        
-        with t2:
+
+        with tabs[1]:
             st.markdown("<div class='report-card'>", unsafe_allow_html=True)
             g = st.radio("목소리 선택", ["여성 (선희)", "남성 (인준)"], horizontal=True)
             msg = f"현재 등록된 약은 {', '.join(st.session_state.drugs)}입니다. "
             msg += f"주의하세요! 위험 조합이 있습니다." if found_conflicts else "모두 안전합니다."
             if st.button("📢 분석 결과 듣기"): play_audio(msg, "여성" if "여성" in g else "남성")
             st.markdown("</div>", unsafe_allow_html=True)
+
+        with tabs[2]:
+            st.markdown("<p class='sub-title' style='font-size:28px;'>병용 금기 지식 그래프</p>", unsafe_allow_html=True)
+            if knowledge_engine is None:
+                st.info("CSV 데이터 파일이 없어 지식 그래프를 표시할 수 없습니다. 하드코딩 데이터만 사용됩니다.")
+            else:
+                selected_drug = st.selectbox("그래프를 볼 약물 선택", st.session_state.drugs)
+                if selected_drug:
+                    graph_data = knowledge_engine.search_relation(selected_drug)
+                    echarts_nodes = [
+                        {
+                            "name": n["label"],
+                            "symbolSize": 60 if n["type"] == "target" else 35,
+                            "itemStyle": {"color": "#E53E3E" if n["type"] == "target" else "#FC8181"},
+                            "label": {"show": True}
+                        }
+                        for n in graph_data["nodes"]
+                    ]
+                    echarts_links = [
+                        {"source": e["from"], "target": e["to"], "label": {"show": False}}
+                        for e in graph_data["edges"]
+                    ]
+                    if graph_data["total_count"] == 0:
+                        st.info(f"'{selected_drug}'에 대한 병용 금기 데이터가 없습니다.")
+                    else:
+                        option = {
+                            "tooltip": {},
+                            "series": [{
+                                "type": "graph",
+                                "layout": "force",
+                                "data": echarts_nodes,
+                                "links": echarts_links,
+                                "roam": True,
+                                "label": {"show": True},
+                                "force": {"repulsion": 300}
+                            }]
+                        }
+                        st_echarts(option, height="500px")
