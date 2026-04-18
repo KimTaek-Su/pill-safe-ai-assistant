@@ -8,12 +8,14 @@ import base64
 import tempfile
 import os
 import json
+from pathlib import Path
 from streamlit_echarts import st_echarts
+from knowledge_engine import DrugKnowledgeEngine
 
 # ==========================================
-# 1. 의학적 근거 기반 지식베이스 (Knowledge Base)
+# 1. 의학적 근거 기반 지식베이스 (Knowledge Base - 폴백용)
 # ==========================================
-# 실제 약학정보원 및 식약처 데이터를 바탕으로 주요 상호작용 구축
+# CSV 엔진이 없을 때를 대비한 최소 하드코딩 데이터
 MEDICAL_KNOWLEDGE = {
     "아스피린": {
         "contra": ["와파린", "이부프로펜", "나프록센", "클로피도그렐"],
@@ -34,7 +36,24 @@ MEDICAL_KNOWLEDGE = {
 }
 
 # ==========================================
-# 2. 페이지 테마 및 스타일 설정 (시니어 최적화)
+# 2. CSV 기반 DrugKnowledgeEngine 초기화
+# ==========================================
+_CSV_FILE = "한국의약품안전관리원_병용금기약물_20240625_utf8.csv"
+
+@st.cache_resource
+def init_knowledge_engine():
+    if Path(_CSV_FILE).exists():
+        try:
+            return DrugKnowledgeEngine(_CSV_FILE)
+        except Exception as e:
+            st.warning(f"병용금기 데이터 로드 실패: {e}")
+            return None
+    return None
+
+drug_engine = init_knowledge_engine()
+
+# ==========================================
+# 3. 페이지 테마 및 스타일 설정 (시니어 최적화)
 # ==========================================
 st.set_page_config(page_title="Pill-Safe AI", layout="wide")
 
@@ -52,7 +71,7 @@ st.markdown("""
     """, unsafe_allow_html=True)
 
 # ==========================================
-# 3. 핵심 로직: 약물 인식 및 매칭 알고리즘
+# 4. 핵심 로직: 약물 인식 및 매칭 알고리즘
 # ==========================================
 @st.cache_resource
 def init_resources():
@@ -79,7 +98,7 @@ def get_standard_name(text):
     return text
 
 # ==========================================
-# 4. 멀티모달 기능: 음성 및 그래프
+# 5. 멀티모달 기능: 음성 및 그래프
 # ==========================================
 async def text_to_speech(text, voice):
     communicate = edge_tts.Communicate(text, voice)
@@ -96,7 +115,7 @@ def play_audio(text, gender="여성"):
     os.unlink(tmp_path)
 
 # ==========================================
-# 5. 메인 UI 및 분석 실행
+# 6. 메인 UI 및 분석 실행
 # ==========================================
 st.markdown("<div class='main-title'>💊 Pill-Safe AI 스마트 약사</div>", unsafe_allow_html=True)
 
@@ -139,11 +158,27 @@ with col2:
     else:
         # 위험 분석 알고리즘 실행
         found_conflicts = []
-        for drug in st.session_state.drugs:
-            if drug in MEDICAL_KNOWLEDGE:
-                for target in MEDICAL_KNOWLEDGE[drug]["contra"]:
-                    if any(target in d for d in st.session_state.drugs):
-                        found_conflicts.append({"f": drug, "t": target, "r": MEDICAL_KNOWLEDGE[drug]["reason"]})
+        checked_pairs: set = set()
+
+        if drug_engine is not None:
+            # CSV 기반 DrugKnowledgeEngine으로 병용금기 검색
+            for drug in st.session_state.drugs:
+                result = drug_engine.search_relation(drug)
+                for edge in result["edges"]:
+                    contra_name = edge["to"].replace(" ", "")
+                    for other in st.session_state.drugs:
+                        if other != drug and contra_name in other.replace(" ", ""):
+                            pair = tuple(sorted([drug, other]))
+                            if pair not in checked_pairs:
+                                checked_pairs.add(pair)
+                                found_conflicts.append({"f": drug, "t": other, "r": edge["label"]})
+        else:
+            # Fallback: 하드코딩 MEDICAL_KNOWLEDGE 사용
+            for drug in st.session_state.drugs:
+                if drug in MEDICAL_KNOWLEDGE:
+                    for target in MEDICAL_KNOWLEDGE[drug]["contra"]:
+                        if any(target in d for d in st.session_state.drugs):
+                            found_conflicts.append({"f": drug, "t": target, "r": MEDICAL_KNOWLEDGE[drug]["reason"]})
         
         t1, t2 = st.tabs(["📊 위험 분석", "🔊 음성 가이드"])
         with t1:
